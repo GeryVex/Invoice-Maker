@@ -3,6 +3,8 @@ import {
   Check,
   Copy,
   Download,
+  Eye,
+  FilePenLine,
   FilePlus2,
   FolderOpen,
   Printer,
@@ -81,16 +83,21 @@ export function App() {
     if (!el) return;
 
     const updateScale = () => {
-      const available = el.clientWidth - 48;
+      const horizontalPad = window.innerWidth < 640 ? 24 : 48;
+      const available = el.clientWidth - horizontalPad;
       if (available <= 0) return;
-      const next = Math.min(1, Math.max(0.38, available / A4_WIDTH_PX));
+      const next = Math.min(1, Math.max(0.32, available / A4_WIDTH_PX));
       setFitScale(next);
     };
 
     updateScale();
     const observer = new ResizeObserver(updateScale);
     observer.observe(el);
-    return () => observer.disconnect();
+    window.addEventListener('resize', updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
   }, [mobileView]);
 
   const showToastMessage = (message: string) => {
@@ -194,8 +201,8 @@ export function App() {
 
   return (
     <div className="print-root flex min-h-screen flex-col bg-[#F4F3F1] text-neutral-900">
-      {/* Top Bar — clean 3-zone layout */}
-      <header className="no-print sticky top-0 z-30 flex h-16 items-center justify-between gap-8 border-b border-neutral-200 bg-white/95 px-5 backdrop-blur-sm lg:px-7">
+      {/* Top Bar — compact on mobile, full 3-zone on desktop */}
+      <header className="no-print sticky top-0 z-30 flex h-12 items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm lg:h-16 lg:gap-8 lg:px-7">
         {/* Zone 1: Brand wordmark */}
         <a
           href="#top"
@@ -203,39 +210,17 @@ export function App() {
             e.preventDefault();
             setMobileView('preview');
           }}
-          className="font-display-serif text-[26px] leading-none font-semibold tracking-[-0.01em] text-neutral-900 whitespace-nowrap shrink-0"
+          className="font-display-serif text-[22px] leading-none font-semibold tracking-[-0.01em] text-neutral-900 whitespace-nowrap shrink-0 lg:text-[26px]"
         >
           Invoice Studio
         </a>
 
-        {/* Zone 2: Minimal navigation links */}
-        <nav className="flex items-center gap-5 text-[13.5px] font-medium text-neutral-600 lg:gap-7">
-          <button
-            type="button"
-            onClick={() => setMobileView('editor')}
-            className={`transition-colors whitespace-nowrap shrink-0 lg:hidden ${
-              mobileView === 'editor'
-                ? 'text-neutral-900 underline underline-offset-[6px]'
-                : 'hover:text-neutral-900'
-            }`}
-          >
-            Editor
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileView('preview')}
-            className={`transition-colors whitespace-nowrap shrink-0 lg:hidden ${
-              mobileView === 'preview'
-                ? 'text-neutral-900 underline underline-offset-[6px]'
-                : 'hover:text-neutral-900'
-            }`}
-          >
-            Pratinjau
-          </button>
+        {/* Zone 2: Desktop navigation links */}
+        <nav className="hidden items-center gap-7 text-[13.5px] font-medium text-neutral-600 lg:flex">
           <button
             type="button"
             onClick={() => setShowDrafts(true)}
-            className="hidden items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0 sm:inline-flex"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
           >
             <FolderOpen className="h-4 w-4" />
             Draft ({drafts.length})
@@ -243,7 +228,7 @@ export function App() {
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="hidden items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0 md:inline-flex"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
           >
             <Save className="h-4 w-4" />
             Simpan
@@ -251,7 +236,7 @@ export function App() {
           <button
             type="button"
             onClick={handleCopyWhatsApp}
-            className="hidden items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0 md:inline-flex"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
           >
             {copiedWa ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             Salin WA
@@ -262,9 +247,9 @@ export function App() {
         <button
           type="button"
           onClick={handlePrintPdf}
-          className="inline-flex items-center gap-2 rounded-lg bg-neutral-900 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-neutral-800 whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-neutral-800 whitespace-nowrap shrink-0 lg:min-h-0 lg:gap-2 lg:px-4 lg:py-2 lg:text-[13px]"
         >
-          <Printer className="h-4 w-4" />
+          <Printer className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
           <span>Cetak / PDF</span>
         </button>
       </header>
@@ -287,18 +272,18 @@ export function App() {
           }`}
         >
           {/* Preview Sub-toolbar */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200/80 bg-[#FAF9F7] px-5 py-2.5">
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 bg-[#FAF9F7] px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5">
             <div className="flex items-center gap-2 text-[12.5px] text-neutral-600">
-              <span className="tabular-nums font-medium text-neutral-900">
+              <span className="tabular-nums font-semibold text-neutral-900">
                 {formatRupiah(totals.grandTotal)}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="truncate max-w-[180px] sm:max-w-[260px]">
+              <span className="max-w-[140px] truncate sm:max-w-[260px]">
                 {invoice.invoiceNumber}
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 sm:gap-2">
               {/* Zoom Segmented Control */}
               <div className="flex items-center gap-0.5 rounded-lg bg-neutral-200/70 p-0.5 text-[12px]">
                 <button
@@ -345,22 +330,13 @@ export function App() {
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Reset</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setShowDrafts(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-[12px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 whitespace-nowrap shrink-0 sm:hidden"
-              >
-                <FolderOpen className="h-3.5 w-3.5" />
-                Draft
-              </button>
             </div>
           </div>
 
           {/* Centered A4 Desk Canvas */}
           <div
             ref={previewViewportRef}
-            className="print-root flex-1 overflow-auto px-6 py-8"
+            className="print-root flex-1 overflow-auto px-3 pt-4 pb-20 sm:px-6 sm:pt-8 lg:pb-8"
           >
             <div className="print-canvas-wrapper flex w-full justify-center">
               <div
@@ -382,7 +358,7 @@ export function App() {
               </div>
             </div>
 
-            <div className="no-print mt-6 flex flex-wrap items-center justify-center gap-4 text-[12px] text-neutral-500">
+            <div className="no-print mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-[12px] text-neutral-500">
               <span>Format A4 (210 × 297 mm)</span>
               <span aria-hidden="true">·</span>
               <span>Aktifkan &ldquo;Background graphics&rdquo; saat menyimpan PDF</span>
@@ -400,17 +376,63 @@ export function App() {
         </section>
       </main>
 
-      {/* Drafts Drawer / Modal */}
+      {/* Mobile Bottom Thumb-Zone Navigation */}
+      <nav
+        aria-label="Navigasi ponsel"
+        className="no-print fixed right-0 bottom-0 left-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="grid h-13 grid-cols-4 items-center">
+          <button
+            type="button"
+            onClick={() => setMobileView('editor')}
+            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+              mobileView === 'editor' ? 'text-neutral-900' : 'text-neutral-500'
+            }`}
+          >
+            <FilePenLine className="h-4.5 w-4.5" />
+            <span>Edit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileView('preview')}
+            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+              mobileView === 'preview' ? 'text-neutral-900' : 'text-neutral-500'
+            }`}
+          >
+            <Eye className="h-4.5 w-4.5" />
+            <span>Pratinjau</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyWhatsApp}
+            className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+          >
+            {copiedWa ? <Check className="h-4.5 w-4.5 text-neutral-900" /> : <Copy className="h-4.5 w-4.5" />}
+            <span>Salin WA</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowDrafts(true)}
+            className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+          >
+            <FolderOpen className="h-4.5 w-4.5" />
+            <span>Draft ({drafts.length})</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Drafts Bottom Sheet (mobile) / Modal (desktop) */}
       {showDrafts && (
         <div
-          className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/35 p-4 backdrop-blur-[2px]"
+          className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/35 backdrop-blur-[2px] sm:items-center sm:p-4"
           onClick={() => setShowDrafts(false)}
         >
           <div
-            className="flex max-h-[82vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5"
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl ring-1 ring-black/5 sm:rounded-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-neutral-300 sm:hidden" />
+            <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3.5 sm:px-6 sm:py-4">
               <div>
                 <h2 className="text-[16px] font-semibold text-neutral-900">
                   Daftar Draft Invoice
@@ -422,13 +444,13 @@ export function App() {
               <button
                 type="button"
                 onClick={() => setShowDrafts(false)}
-                className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900"
               >
                 <X className="h-4.5 w-4.5" />
               </button>
             </div>
 
-            <div className="flex-1 divide-y divide-neutral-100 overflow-y-auto px-6 py-2">
+            <div className="flex-1 divide-y divide-neutral-100 overflow-y-auto px-5 py-2 sm:px-6">
               {drafts.map((draft) => {
                 const draftTotal = calculateInvoiceTotals(draft).grandTotal;
                 const isActive = draft.id === invoice.id;
@@ -449,7 +471,7 @@ export function App() {
                       <p className="truncate text-[14px] font-semibold text-neutral-900">
                         {draft.recipientName || 'Tanpa Nama Klien'}
                       </p>
-                      <p className="mt-0.5 flex items-center gap-2 text-[12px] text-neutral-500 tabular-nums">
+                      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-neutral-500 tabular-nums">
                         <span>{draft.invoiceNumber}</span>
                         <span aria-hidden="true">·</span>
                         <span>{formatRupiah(draftTotal)}</span>
@@ -466,7 +488,7 @@ export function App() {
                       type="button"
                       onClick={() => handleDeleteDraft(draft.id)}
                       title="Hapus draft"
-                      className="rounded-lg p-2 text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -475,11 +497,11 @@ export function App() {
               })}
             </div>
 
-            <div className="flex items-center justify-between border-t border-neutral-200 bg-neutral-50 px-6 py-3.5">
+            <div className="flex items-center justify-between gap-3 border-t border-neutral-200 bg-neutral-50 px-5 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-3.5">
               <button
                 type="button"
                 onClick={handleSaveDraft}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-[13px] font-medium text-neutral-800 hover:bg-neutral-50"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-[13px] font-medium text-neutral-800 hover:bg-neutral-50 whitespace-nowrap shrink-0"
               >
                 <Save className="h-4 w-4" />
                 Simpan Saat Ini
@@ -487,7 +509,7 @@ export function App() {
               <button
                 type="button"
                 onClick={handleCreateNewDraft}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-neutral-800"
+                className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 text-[13px] font-medium text-white hover:bg-neutral-800 whitespace-nowrap shrink-0"
               >
                 <FilePlus2 className="h-4 w-4" />
                 Invoice Baru
@@ -501,7 +523,7 @@ export function App() {
       {toast && (
         <div
           role="status"
-          className="no-print fixed right-6 bottom-6 z-50 rounded-lg bg-neutral-900 px-4 py-2.5 text-[13px] font-medium text-white shadow-lg"
+          className="no-print fixed right-4 bottom-16 left-4 z-50 rounded-lg bg-neutral-900 px-4 py-2.5 text-center text-[13px] font-medium text-white shadow-lg sm:right-6 sm:left-auto sm:text-left lg:bottom-6"
         >
           {toast}
         </div>

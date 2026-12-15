@@ -93,7 +93,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({ value, onChange }) =
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
-          className="h-[130px] w-full cursor-crosshair touch-none"
+          className="h-[150px] lg:h-[130px] w-full cursor-crosshair touch-none"
         />
         {!hasStroke && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs text-neutral-400">
@@ -106,7 +106,7 @@ export const SignaturePad: React.FC<SignaturePadProps> = ({ value, onChange }) =
         <button
           type="button"
           onClick={handleClear}
-          className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 whitespace-nowrap shrink-0"
+          className="inline-flex min-h-[38px] lg:min-h-0 items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 whitespace-nowrap shrink-0"
         >
           <Eraser className="h-3.5 w-3.5" />
           Hapus

@@ -27,9 +27,9 @@ const TABS: { id: EditorTab; label: string }[] = [
 ];
 
 const inputClass =
-  'w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[13.5px] text-neutral-900 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/10';
+  'w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 lg:py-2 text-[16px] lg:text-[13.5px] text-neutral-900 placeholder:text-neutral-400 transition-colors focus:border-neutral-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900/10';
 
-const labelClass = 'mb-1.5 block text-[12px] font-medium text-neutral-600';
+const labelClass = 'mb-1.5 block text-[12.5px] lg:text-[12px] font-medium text-neutral-600';
 
 export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) => {
   const [activeTab, setActiveTab] = useState<EditorTab>('info');
@@ -125,7 +125,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                 type="button"
                 aria-selected={active}
                 onClick={() => setActiveTab(tab.id)}
-                className={`rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[40px] lg:min-h-0 rounded-md px-2 py-2 lg:py-1.5 text-[13px] lg:text-[12.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-neutral-900 shadow-xs'
                     : 'text-neutral-600 hover:text-neutral-900'
@@ -139,10 +139,10 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
       </div>
 
       {/* Scrollable Tab Body */}
-      <div className="flex-1 overflow-y-auto px-5 py-5">
+      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-24 sm:px-5 lg:py-5">
         {activeTab === 'info' && (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="invoiceNumber" className={labelClass}>
                   Nomor Invoice
@@ -209,7 +209,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                 Toko & Tautan
               </p>
               <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="storeLabel" className={labelClass}>
                       Label Toko
@@ -276,7 +276,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
               <button
                 type="button"
                 onClick={addItem}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-neutral-800 whitespace-nowrap shrink-0"
+                className="inline-flex min-h-[40px] lg:min-h-0 items-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 py-2 lg:py-1.5 text-[13px] lg:text-[12px] font-medium text-white transition-colors hover:bg-neutral-800 whitespace-nowrap shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tambah Item
@@ -316,34 +316,34 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                             onClick={() => moveItem(idx, -1)}
                             disabled={idx === 0}
                             title="Geser ke atas"
-                            className="rounded p-1 text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 disabled:opacity-30"
+                            className="flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 disabled:opacity-30"
                           >
-                            <ArrowUp className="h-3.5 w-3.5" />
+                            <ArrowUp className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => moveItem(idx, 1)}
                             disabled={idx === data.items.length - 1}
                             title="Geser ke bawah"
-                            className="rounded p-1 text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 disabled:opacity-30"
+                            className="flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 disabled:opacity-30"
                           >
-                            <ArrowDown className="h-3.5 w-3.5" />
+                            <ArrowDown className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => duplicateItem(item)}
                             title="Duplikat item"
-                            className="rounded p-1 text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900"
+                            className="flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-md text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900"
                           >
-                            <Copy className="h-3.5 w-3.5" />
+                            <Copy className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => removeItem(item.id)}
                             title="Hapus item"
-                            className="rounded p-1 text-neutral-500 hover:bg-red-50 hover:text-red-600"
+                            className="flex h-9 w-9 lg:h-7 lg:w-7 items-center justify-center rounded-md text-neutral-500 hover:bg-red-50 hover:text-red-600"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 className="h-4 w-4 lg:h-3.5 lg:w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -370,7 +370,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                         />
                       </div>
 
-                      <div className="grid grid-cols-[1fr_1fr_1.4fr] gap-2.5">
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[1fr_1fr_1.4fr]">
                         <div>
                           <label className={labelClass}>Jumlah</label>
                           <input
@@ -396,7 +396,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                             placeholder="Hari"
                           />
                         </div>
-                        <div>
+                        <div className="col-span-2 sm:col-span-1">
                           <label className={labelClass}>Harga Satuan (Rp)</label>
                           <input
                             type="number"
@@ -485,7 +485,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                   className={inputClass}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label htmlFor="bankName" className={labelClass}>
                     Nama Bank / Metode
@@ -557,13 +557,13 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
               <p className="text-[12.5px] font-semibold text-neutral-900">
                 Penyesuaian Opsional
               </p>
-              <label className="flex cursor-pointer items-center justify-between text-[13px] text-neutral-700">
+              <label className="flex min-h-[40px] lg:min-h-0 cursor-pointer items-center justify-between text-[14px] lg:text-[13px] text-neutral-700">
                 <span>Tambahkan Diskon</span>
                 <input
                   type="checkbox"
                   checked={data.showDiscount}
                   onChange={(e) => updateField('showDiscount', e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  className="h-4.5 w-4.5 lg:h-4 lg:w-4 rounded border-neutral-300 accent-neutral-900"
                 />
               </label>
               {data.showDiscount && (
@@ -580,13 +580,13 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                 />
               )}
 
-              <label className="flex cursor-pointer items-center justify-between text-[13px] text-neutral-700">
+              <label className="flex min-h-[40px] lg:min-h-0 cursor-pointer items-center justify-between text-[14px] lg:text-[13px] text-neutral-700">
                 <span>Tambahkan PPN (%)</span>
                 <input
                   type="checkbox"
                   checked={data.showTax}
                   onChange={(e) => updateField('showTax', e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  className="h-4.5 w-4.5 lg:h-4 lg:w-4 rounded border-neutral-300 accent-neutral-900"
                 />
               </label>
               {data.showTax && (
@@ -604,13 +604,13 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                 />
               )}
 
-              <label className="flex cursor-pointer items-center justify-between text-[13px] text-neutral-700">
+              <label className="flex min-h-[40px] lg:min-h-0 cursor-pointer items-center justify-between text-[14px] lg:text-[13px] text-neutral-700">
                 <span>Tampilkan Catatan Kaki</span>
                 <input
                   type="checkbox"
                   checked={data.showNotes}
                   onChange={(e) => updateField('showNotes', e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  className="h-4.5 w-4.5 lg:h-4 lg:w-4 rounded border-neutral-300 accent-neutral-900"
                 />
               </label>
               {data.showNotes && (
@@ -659,7 +659,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
 
         {activeTab === 'signature' && (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="signerName" className={labelClass}>
                   Nama Penandatangan
@@ -702,7 +702,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                     key={mode.id}
                     type="button"
                     onClick={() => handleSignatureModeChange(mode.id)}
-                    className={`rounded-md px-2 py-1.5 text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[40px] lg:min-h-0 rounded-md px-2 py-2 lg:py-1.5 text-[13px] lg:text-[12px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                       data.signatureMode === mode.id
                         ? 'bg-white text-neutral-900 shadow-xs'
                         : 'text-neutral-600 hover:text-neutral-900'
@@ -823,22 +823,22 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
               <p className="text-[12.5px] font-semibold text-neutral-900">
                 Ornamen Visual
               </p>
-              <label className="flex cursor-pointer items-center justify-between text-[13.5px] text-neutral-700">
+              <label className="flex min-h-[42px] lg:min-h-0 cursor-pointer items-center justify-between text-[14px] lg:text-[13.5px] text-neutral-700">
                 <span>Efek Gradasi Cat Air</span>
                 <input
                   type="checkbox"
                   checked={data.showGlow}
                   onChange={(e) => updateField('showGlow', e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  className="h-4.5 w-4.5 lg:h-4 lg:w-4 rounded border-neutral-300 accent-neutral-900"
                 />
               </label>
-              <label className="flex cursor-pointer items-center justify-between text-[13.5px] text-neutral-700">
+              <label className="flex min-h-[42px] lg:min-h-0 cursor-pointer items-center justify-between text-[14px] lg:text-[13.5px] text-neutral-700">
                 <span>Ornamen Bintang 4 Sudut</span>
                 <input
                   type="checkbox"
                   checked={data.showSparkles}
                   onChange={(e) => updateField('showSparkles', e.target.checked)}
-                  className="h-4 w-4 rounded border-neutral-300 accent-neutral-900"
+                  className="h-4.5 w-4.5 lg:h-4 lg:w-4 rounded border-neutral-300 accent-neutral-900"
                 />
               </label>
             </div>
