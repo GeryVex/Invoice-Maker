@@ -1,0 +1,6 @@
+{
+  "name": "Invoice Studio",
+  "description": "Template website invoice elegan dengan editor interaktif, tanda tangan digital, manajemen draft lokal, dan ekspor PDF A4.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
