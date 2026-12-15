@@ -58,7 +58,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
       className={`invoice-sheet relative flex w-[794px] min-h-[1123px] flex-col justify-between overflow-hidden bg-white text-[#1E1E1E] ${
         exportMode
           ? ''
-          : 'shadow-[0_24px_70px_-28px_rgba(24,24,27,0.22)] sm:ring-1 sm:ring-black/5'
+          : 'sm:shadow-[0_24px_70px_-28px_rgba(24,24,27,0.22)] sm:ring-1 sm:ring-black/5'
       }`}
     >
       {/* Decorative soft radial corner glows clipped strictly inside A4 sheet */}
@@ -95,10 +95,10 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
       )}
 
       {/* Main Content */}
-      <div className="relative z-10 flex flex-1 flex-col px-[68px] pt-[68px] pb-[40px]">
+      <div className="relative z-10 flex flex-1 flex-col px-[68px] pt-[56px] pb-[34px]">
         {/* Title Header */}
-        <header className="mb-[56px] flex items-start">
-          <h1 className="font-display-serif text-[80px] leading-[0.9] font-light tracking-[-0.02em] text-[#2B2B2B]">
+        <header className="mb-[42px] flex items-start">
+          <h1 className="font-display-serif text-[78px] leading-[0.9] font-light tracking-[-0.02em] text-[#2B2B2B]">
             {data.invoiceTitle || 'Invoice'}
           </h1>
           {data.showSparkles && (
@@ -111,7 +111,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
         </header>
 
         {/* Client & Invoice Metadata Split */}
-        <section className="mb-[66px] grid grid-cols-[1.35fr_0.72fr] gap-8 text-[15.5px] leading-[1.45] text-[#2A2A2A]">
+        <section className="mb-[46px] grid grid-cols-[1.35fr_0.72fr] gap-8 text-[15.5px] leading-[1.45] text-[#2A2A2A]">
           <div className="space-y-4">
             <div>
               <p className="font-normal text-[#2A2A2A]">{data.recipientLabel}</p>
@@ -195,27 +195,27 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
 
                     return (
                       <tr key={item.id} className="align-top text-[#2A2A2A]">
-                        <td className="pt-[28px] pb-[6px] text-center tabular-nums">
+                        <td className="pt-[22px] pb-[4px] text-center tabular-nums">
                           {index + 1}
                         </td>
-                        <td className="pt-[28px] pr-3 pb-[6px] pl-1 text-left">
+                        <td className="pt-[22px] pr-3 pb-[4px] pl-1 text-left">
                           <p className="font-normal text-[#1E1E1E]">{item.title || '-'}</p>
                           {detailLines.map((line, i) => (
                             <p
                               key={i}
-                              className="mt-[2px] text-[14.5px] leading-[1.5] text-[#2E2E2E]"
+                              className="mt-[2px] text-[14.5px] leading-[1.48] text-[#2E2E2E]"
                             >
                               {line}
                             </p>
                           ))}
                         </td>
-                        <td className="pt-[28px] pb-[6px] text-center tabular-nums">
+                        <td className="pt-[22px] pb-[4px] text-center tabular-nums">
                           {item.quantity} {item.unit}
                         </td>
-                        <td className="pt-[28px] pb-[6px] text-center tabular-nums">
+                        <td className="pt-[22px] pb-[4px] text-center tabular-nums">
                           {formatRupiah(item.unitPrice)}
                         </td>
-                        <td className="pt-[28px] pb-[6px] text-center tabular-nums">
+                        <td className="pt-[22px] pb-[4px] text-center tabular-nums">
                           {formatRupiah(rowTotal)}
                         </td>
                       </tr>
@@ -227,7 +227,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
           </div>
 
           {/* Spacious breathing room matching PDF before bottom horizontal divider */}
-          <div className="min-h-[84px] flex-1" />
+          <div className="min-h-[36px] flex-1" />
 
           {/* Bottom Rule + Payment Info & Total Summary */}
           <div className="border-t-[1.5px] border-[#1E1E1E] pt-[20px]">
@@ -293,13 +293,13 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
           </div>
 
           {/* Signature Block */}
-          <div className="mt-[44px] flex flex-col items-center text-center">
+          <div className="mt-[32px] flex flex-col items-center text-center">
             <p className="text-[15.5px] font-bold text-[#1E1E1E]">{data.signerName}</p>
             <p className="mt-0.5 text-[14.5px] text-[#2E2E2E]">{data.signerRole}</p>
 
-            <div className="mt-2 flex h-[74px] w-[220px] items-center justify-center">
+            <div className="mt-1.5 flex h-[68px] w-[220px] items-center justify-center">
               {data.signatureMode === 'typed' ? (
-                <span className="font-signature-script select-none text-[50px] leading-none text-[#2B2B2B]">
+                <span className="font-signature-script select-none text-[48px] leading-none text-[#2B2B2B]">
                   {data.signatureText || data.signerName}
                 </span>
               ) : data.signatureImageData ? (
@@ -307,7 +307,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
                   src={data.signatureImageData}
                   alt={`Tanda tangan ${data.signerName}`}
                   referrerPolicy="no-referrer"
-                  className="max-h-[70px] max-w-[200px] object-contain"
+                  className="max-h-[64px] max-w-[200px] object-contain"
                 />
               ) : (
                 <span className="text-[12px] text-neutral-400">
@@ -319,12 +319,12 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
         </section>
 
         {/* Footer Thank You & Contact */}
-        <footer className="mt-[26px] text-center">
-          <p className="font-display-serif text-[70px] leading-[1.02] font-light tracking-[-0.01em] text-[#2B2B2B]">
+        <footer className="mt-[18px] text-center">
+          <p className="font-display-serif text-[66px] leading-[1.02] font-light tracking-[-0.01em] text-[#2B2B2B]">
             {data.footerHeading || 'Thank You'}
           </p>
           {(hasContactPhone || hasContactEmail) && (
-            <p className="mt-2 text-[14px] text-[#2E2E2E]">
+            <p className="mt-1.5 text-[14px] text-[#2E2E2E]">
               Contact Person :{' '}
               {[data.contactPhone.trim(), data.contactEmail.trim()]
                 .filter(Boolean)

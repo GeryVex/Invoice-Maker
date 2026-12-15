@@ -183,7 +183,7 @@ export function App() {
       const pageHeightMm = 297;
       const renderedHeightMm = (contentHeight / contentWidth) * pageWidthMm;
 
-      if (renderedHeightMm <= pageHeightMm + 1.5) {
+      if (renderedHeightMm <= pageHeightMm + 3) {
         pdf.addImage(dataUrl, 'PNG', 0, 0, pageWidthMm, pageHeightMm, undefined, 'FAST');
       } else {
         const fitScale = pageHeightMm / renderedHeightMm;
@@ -448,15 +448,17 @@ export function App() {
             {/* Centered A4 Desk Canvas */}
             <div
               ref={previewViewportRef}
-              className="flex-1 overflow-auto px-0 pt-0 pb-3 sm:px-6 sm:py-8"
+              className={`flex-1 bg-white px-0 pt-0 pb-3 sm:bg-transparent sm:px-6 sm:py-8 ${
+                zoomMode === 'fit' ? 'overflow-x-hidden overflow-y-auto' : 'overflow-auto'
+              }`}
             >
               <div className="flex w-full justify-center">
                 <div
                   style={{
-                    width: `${Math.round(A4_WIDTH_PX * activeScale)}px`,
+                    width: `${Math.ceil(A4_WIDTH_PX * activeScale)}px`,
                     height: `${scaledHeight}px`,
                   }}
-                  className="relative shrink-0"
+                  className="relative shrink-0 overflow-hidden sm:overflow-visible"
                 >
                   <div
                     style={{
