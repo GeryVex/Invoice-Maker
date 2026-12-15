@@ -11,12 +11,13 @@ import { InvoiceData, InvoiceLineItem, SignatureMode, ThemeId } from '../types/i
 import { INVOICE_THEMES, formatRupiah, getLineItemTotal } from '../data/defaultInvoice';
 import { SignaturePad } from './SignaturePad';
 
+export type EditorTab = 'info' | 'items' | 'payment' | 'signature' | 'style';
+
 interface InvoiceEditorProps {
   data: InvoiceData;
   onChange: (next: InvoiceData) => void;
+  onTabChange?: (tab: EditorTab) => void;
 }
-
-type EditorTab = 'info' | 'items' | 'payment' | 'signature' | 'style';
 
 const TABS: { id: EditorTab; label: string }[] = [
   { id: 'info', label: 'Info' },
@@ -31,9 +32,18 @@ const inputClass =
 
 const labelClass = 'mb-1.5 block text-[12.5px] lg:text-[12px] font-medium text-neutral-600';
 
-export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) => {
+export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({
+  data,
+  onChange,
+  onTabChange,
+}) => {
   const [activeTab, setActiveTab] = useState<EditorTab>('info');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleTabSelect = (tab: EditorTab) => {
+    setActiveTab(tab);
+    onTabChange?.(tab);
+  };
 
   const updateField = <K extends keyof InvoiceData>(field: K, value: InvoiceData[K]) => {
     onChange({ ...data, [field]: value });
@@ -110,7 +120,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
   return (
     <div className="flex h-full flex-col bg-white">
       {/* Segmented Tabs */}
-      <div className="border-b border-neutral-200 px-4 py-3">
+      <div className="border-b border-neutral-200 px-3 py-2 sm:px-4 lg:py-3">
         <div
           role="tablist"
           aria-label="Bagian editor invoice"
@@ -124,8 +134,8 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
                 role="tab"
                 type="button"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[40px] lg:min-h-0 rounded-md px-2 py-2 lg:py-1.5 text-[13px] lg:text-[12.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+                onClick={() => handleTabSelect(tab.id)}
+                className={`min-h-[36px] lg:min-h-0 rounded-md px-2 py-1.5 text-[12.5px] font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'bg-white text-neutral-900 shadow-xs'
                     : 'text-neutral-600 hover:text-neutral-900'
@@ -139,7 +149,7 @@ export const InvoiceEditor: React.FC<InvoiceEditorProps> = ({ data, onChange }) 
       </div>
 
       {/* Scrollable Tab Body */}
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-24 sm:px-5 lg:py-5">
+      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-6 sm:px-5 lg:py-5">
         {activeTab === 'info' && (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

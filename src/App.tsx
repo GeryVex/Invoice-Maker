@@ -3,16 +3,19 @@ import {
   Check,
   Copy,
   Download,
-  Eye,
-  FilePenLine,
-  FilePlus2,
   FolderOpen,
+  Loader2,
+  Maximize2,
+  Minimize2,
   Printer,
   RotateCcw,
   Save,
   Trash2,
+  FilePlus2,
   X,
 } from 'lucide-react';
+import { domToPng } from 'modern-screenshot';
+import { jsPDF } from 'jspdf';
 import { InvoiceData } from './types/invoice';
 import {
   DEFAULT_INVOICE,
@@ -20,7 +23,7 @@ import {
   calculateInvoiceTotals,
   formatRupiah,
 } from './data/defaultInvoice';
-import { InvoiceEditor } from './components/InvoiceEditor';
+import { EditorTab, InvoiceEditor } from './components/InvoiceEditor';
 import { InvoicePreview } from './components/InvoicePreview';
 
 const STORAGE_ACTIVE_KEY = 'invoice-studio:active:v1';
@@ -53,14 +56,17 @@ function loadDrafts(): InvoiceData[] {
 export function App() {
   const [invoice, setInvoice] = useState<InvoiceData>(loadInitialInvoice);
   const [drafts, setDrafts] = useState<InvoiceData[]>(loadDrafts);
-  const [mobileView, setMobileView] = useState<'preview' | 'editor'>('preview');
+  const [mobileLayout, setMobileLayout] = useState<'split' | 'preview'>('split');
+  const [isMobileTyping, setIsMobileTyping] = useState(false);
   const [showDrafts, setShowDrafts] = useState(false);
   const [zoomMode, setZoomMode] = useState<'fit' | 0.75 | 1>('fit');
   const [fitScale, setFitScale] = useState(0.78);
   const [toast, setToast] = useState<string | null>(null);
   const [copiedWa, setCopiedWa] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
 
   const previewViewportRef = useRef<HTMLDivElement | null>(null);
+  const exportSheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
@@ -98,7 +104,27 @@ export function App() {
       observer.disconnect();
       window.removeEventListener('resize', updateScale);
     };
-  }, [mobileView]);
+  }, [mobileLayout]);
+
+  const handleEditorTabChange = (tab: EditorTab) => {
+    const el = previewViewportRef.current;
+    if (!el || window.innerWidth >= 1024) return;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    if (maxScroll <= 0) return;
+
+    const ratioMap: Record<EditorTab, number> = {
+      info: 0,
+      items: 0.35,
+      payment: 0.68,
+      signature: 0.9,
+      style: 0,
+    };
+
+    el.scrollTo({
+      top: Math.round(maxScroll * ratioMap[tab]),
+      behavior: 'smooth',
+    });
+  };
 
   const showToastMessage = (message: string) => {
     setToast(message);
@@ -119,6 +145,62 @@ export function App() {
     window.setTimeout(() => {
       document.title = originalTitle;
     }, 500);
+  };
+
+  const handleDownloadPdf = async () => {
+    const target = exportSheetRef.current?.firstElementChild as HTMLElement | null;
+    if (!target || isExportingPdf) return;
+
+    setIsExportingPdf(true);
+    try {
+      if (document.fonts?.ready) {
+        await document.fonts.ready;
+      }
+
+      const contentWidth = target.offsetWidth || A4_WIDTH_PX;
+      const contentHeight = Math.max(1123, target.scrollHeight);
+
+      const dataUrl = await domToPng(target, {
+        scale: 2.2,
+        width: contentWidth,
+        height: contentHeight,
+        backgroundColor: '#ffffff',
+        fetch: {
+          requestInit: {
+            mode: 'cors',
+          },
+        },
+      });
+
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+      });
+
+      const pageWidthMm = 210;
+      const pageHeightMm = 297;
+      const renderedHeightMm = (contentHeight / contentWidth) * pageWidthMm;
+
+      if (renderedHeightMm <= pageHeightMm + 1) {
+        pdf.addImage(dataUrl, 'PNG', 0, 0, pageWidthMm, pageHeightMm, undefined, 'FAST');
+      } else {
+        const fitScale = pageHeightMm / renderedHeightMm;
+        const drawWidthMm = pageWidthMm * fitScale;
+        const offsetX = (pageWidthMm - drawWidthMm) / 2;
+        pdf.addImage(dataUrl, 'PNG', offsetX, 0, drawWidthMm, pageHeightMm, undefined, 'FAST');
+      }
+
+      const safeNumber = (invoice.invoiceNumber || 'Invoice').replace(/[/\\?%*:|"<>]/g, '-');
+      pdf.save(`Invoice_${safeNumber}.pdf`);
+      showToastMessage('File PDF A4 berhasil diunduh');
+    } catch {
+      showToastMessage('Membuka dialog cetak PDF...');
+      handlePrintPdf();
+    } finally {
+      setIsExportingPdf(false);
+    }
   };
 
   const handleCopyWhatsApp = async () => {
@@ -176,7 +258,7 @@ export function App() {
     setInvoice(nextInvoice);
     setDrafts((prev) => [nextInvoice, ...prev]);
     setShowDrafts(false);
-    setMobileView('editor');
+    setMobileLayout('split');
     showToastMessage('Draft baru dibuat');
   };
 
@@ -200,226 +282,303 @@ export function App() {
   const scaledHeight = Math.round(1123 * activeScale);
 
   return (
-    <div className="print-root flex min-h-screen flex-col bg-[#F4F3F1] text-neutral-900">
-      {/* Top Bar — compact on mobile, full 3-zone on desktop */}
-      <header className="no-print sticky top-0 z-30 flex h-12 items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm lg:h-16 lg:gap-8 lg:px-7">
-        {/* Zone 1: Brand wordmark */}
-        <a
-          href="#top"
-          onClick={(e) => {
-            e.preventDefault();
-            setMobileView('preview');
-          }}
-          className="font-display-serif text-[22px] leading-none font-semibold tracking-[-0.01em] text-neutral-900 whitespace-nowrap shrink-0 lg:text-[26px]"
-        >
-          Invoice Studio
-        </a>
+    <>
+      <div className="no-print flex h-[100dvh] flex-col overflow-hidden bg-[#F4F3F1] text-neutral-900">
+        {/* Top Bar — compact on mobile, full 3-zone on desktop */}
+        <header className="z-30 flex h-12 shrink-0 items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur-sm lg:h-16 lg:gap-8 lg:px-7">
+          {/* Zone 1: Brand wordmark */}
+          <a
+            href="#top"
+            onClick={(e) => {
+              e.preventDefault();
+              setMobileLayout('split');
+            }}
+            className="font-display-serif text-[22px] leading-none font-semibold tracking-[-0.01em] text-neutral-900 whitespace-nowrap shrink-0 lg:text-[26px]"
+          >
+            Invoice Studio
+          </a>
 
-        {/* Zone 2: Desktop navigation links */}
-        <nav className="hidden items-center gap-7 text-[13.5px] font-medium text-neutral-600 lg:flex">
+          {/* Zone 2: Desktop navigation links */}
+          <nav className="hidden items-center gap-7 text-[13.5px] font-medium text-neutral-600 lg:flex">
+            <button
+              type="button"
+              onClick={() => setShowDrafts(true)}
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Draft ({drafts.length})
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              <Save className="h-4 w-4" />
+              Simpan
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyWhatsApp}
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              {copiedWa ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+              Salin WA
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintPdf}
+              className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              <Printer className="h-4 w-4" />
+              Cetak
+            </button>
+          </nav>
+
+          {/* Zone 3: Single primary action */}
           <button
             type="button"
-            onClick={() => setShowDrafts(true)}
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            onClick={handleDownloadPdf}
+            disabled={isExportingPdf}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-neutral-800 disabled:opacity-60 whitespace-nowrap shrink-0 lg:min-h-0 lg:gap-2 lg:px-4 lg:py-2 lg:text-[13px]"
           >
-            <FolderOpen className="h-4 w-4" />
-            Draft ({drafts.length})
+            {isExportingPdf ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin lg:h-4 lg:w-4" />
+            ) : (
+              <Download className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
+            )}
+            <span>{isExportingPdf ? 'Memproses...' : 'Unduh PDF'}</span>
           </button>
-          <button
-            type="button"
-            onClick={handleSaveDraft}
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+        </header>
+
+        {/* Main Split Workspace — Mobile: Live Preview (top) + Editor (bottom) on ONE page; Desktop: Editor (left) + Preview (right) */}
+        <main className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          {/* Live A4 Preview Area (top on mobile, right on desktop) */}
+          <section
+            className={`flex min-h-0 flex-col overflow-hidden border-b border-neutral-200 lg:order-2 lg:h-full lg:flex-1 lg:border-b-0 ${
+              mobileLayout === 'preview'
+                ? 'flex-1'
+                : isMobileTyping
+                  ? 'h-[28dvh] min-h-[145px] max-h-[220px] shrink-0 lg:max-h-none'
+                  : 'h-[35dvh] min-h-[180px] max-h-[295px] shrink-0 lg:max-h-none'
+            }`}
           >
-            <Save className="h-4 w-4" />
-            Simpan
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyWhatsApp}
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
-          >
-            {copiedWa ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            Salin WA
-          </button>
-        </nav>
-
-        {/* Zone 3: Single primary action */}
-        <button
-          type="button"
-          onClick={handlePrintPdf}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-[12.5px] font-medium text-white transition-colors hover:bg-neutral-800 whitespace-nowrap shrink-0 lg:min-h-0 lg:gap-2 lg:px-4 lg:py-2 lg:text-[13px]"
-        >
-          <Printer className="h-3.5 w-3.5 lg:h-4 lg:w-4" />
-          <span>Cetak / PDF</span>
-        </button>
-      </header>
-
-      {/* Main Split Workspace */}
-      <main className="print-root flex flex-1 flex-col lg:h-[calc(100vh-4rem)] lg:flex-row lg:overflow-hidden">
-        {/* Left Editor Panel */}
-        <aside
-          className={`no-print w-full shrink-0 border-r border-neutral-200 bg-white lg:block lg:h-full lg:w-[400px] xl:w-[420px] ${
-            mobileView === 'editor' ? 'block flex-1' : 'hidden'
-          }`}
-        >
-          <InvoiceEditor data={invoice} onChange={setInvoice} />
-        </aside>
-
-        {/* Right Live A4 Preview Area */}
-        <section
-          className={`print-root flex flex-1 flex-col lg:h-full lg:overflow-hidden ${
-            mobileView === 'preview' ? 'flex' : 'hidden lg:flex'
-          }`}
-        >
-          {/* Preview Sub-toolbar */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 bg-[#FAF9F7] px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5">
-            <div className="flex items-center gap-2 text-[12.5px] text-neutral-600">
-              <span className="tabular-nums font-semibold text-neutral-900">
-                {formatRupiah(totals.grandTotal)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="max-w-[140px] truncate sm:max-w-[260px]">
-                {invoice.invoiceNumber}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Zoom Segmented Control */}
-              <div className="flex items-center gap-0.5 rounded-lg bg-neutral-200/70 p-0.5 text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => setZoomMode('fit')}
-                  className={`rounded-md px-2.5 py-1 font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    zoomMode === 'fit'
-                      ? 'bg-white text-neutral-900 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
-                >
-                  Pas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoomMode(0.75)}
-                  className={`rounded-md px-2.5 py-1 font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 ${
-                    zoomMode === 0.75
-                      ? 'bg-white text-neutral-900 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
-                >
-                  75%
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setZoomMode(1)}
-                  className={`rounded-md px-2.5 py-1 font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 ${
-                    zoomMode === 1
-                      ? 'bg-white text-neutral-900 shadow-xs'
-                      : 'text-neutral-600 hover:text-neutral-900'
-                  }`}
-                >
-                  100%
-                </button>
+            {/* Preview Sub-toolbar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/80 bg-[#FAF9F7] px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2.5">
+              <div className="flex items-center gap-2 text-[12px] sm:text-[12.5px] text-neutral-600">
+                <span className="tabular-nums font-semibold text-neutral-900">
+                  {formatRupiah(totals.grandTotal)}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="max-w-[110px] truncate sm:max-w-[240px]">
+                  {invoice.invoiceNumber}
+                </span>
               </div>
 
-              <button
-                type="button"
-                onClick={handleResetDefault}
-                title="Kembalikan ke data awal PDF"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-[12px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 whitespace-nowrap shrink-0"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Reset</span>
-              </button>
-            </div>
-          </div>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                {/* Zoom Segmented Control */}
+                <div className="flex items-center gap-0.5 rounded-lg bg-neutral-200/70 p-0.5 text-[11.5px] sm:text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => setZoomMode('fit')}
+                    className={`rounded-md px-2 py-1 font-medium transition-colors whitespace-nowrap shrink-0 sm:px-2.5 ${
+                      zoomMode === 'fit'
+                        ? 'bg-white text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
+                  >
+                    Pas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomMode(0.75)}
+                    className={`rounded-md px-2 py-1 font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 sm:px-2.5 ${
+                      zoomMode === 0.75
+                        ? 'bg-white text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
+                  >
+                    75%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setZoomMode(1)}
+                    className={`rounded-md px-2 py-1 font-medium tabular-nums transition-colors whitespace-nowrap shrink-0 sm:px-2.5 ${
+                      zoomMode === 1
+                        ? 'bg-white text-neutral-900 shadow-xs'
+                        : 'text-neutral-600 hover:text-neutral-900'
+                    }`}
+                  >
+                    100%
+                  </button>
+                </div>
 
-          {/* Centered A4 Desk Canvas */}
-          <div
-            ref={previewViewportRef}
-            className="print-root flex-1 overflow-auto px-3 pt-4 pb-20 sm:px-6 sm:pt-8 lg:pb-8"
-          >
-            <div className="print-canvas-wrapper flex w-full justify-center">
-              <div
-                style={{
-                  width: `${Math.round(A4_WIDTH_PX * activeScale)}px`,
-                  height: `${scaledHeight}px`,
-                }}
-                className="print-canvas-wrapper relative shrink-0"
-              >
+                <button
+                  type="button"
+                  onClick={handleResetDefault}
+                  title="Kembalikan ke data awal PDF"
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[12px] font-medium text-neutral-700 transition-colors hover:bg-neutral-50 whitespace-nowrap shrink-0 sm:px-2.5 sm:py-1.5"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+
+                {/* Mobile Split / Full Toggle */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMobileLayout((prev) => (prev === 'split' ? 'preview' : 'split'))
+                  }
+                  className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 py-1 text-[11.5px] font-medium text-neutral-800 transition-colors hover:bg-neutral-50 whitespace-nowrap shrink-0 lg:hidden"
+                >
+                  {mobileLayout === 'split' ? (
+                    <>
+                      <Maximize2 className="h-3.5 w-3.5" />
+                      <span>Penuh</span>
+                    </>
+                  ) : (
+                    <>
+                      <Minimize2 className="h-3.5 w-3.5" />
+                      <span>Split</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Centered A4 Desk Canvas */}
+            <div
+              ref={previewViewportRef}
+              className="flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-8"
+            >
+              <div className="flex w-full justify-center">
                 <div
                   style={{
-                    transform: `scale(${activeScale})`,
-                    transformOrigin: 'top left',
+                    width: `${Math.round(A4_WIDTH_PX * activeScale)}px`,
+                    height: `${scaledHeight}px`,
                   }}
-                  className="print-canvas-wrapper"
+                  className="relative shrink-0"
                 >
-                  <InvoicePreview data={invoice} />
+                  <div
+                    style={{
+                      transform: `scale(${activeScale})`,
+                      transformOrigin: 'top left',
+                    }}
+                  >
+                    <InvoicePreview data={invoice} />
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <div className="no-print mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-[12px] text-neutral-500">
-              <span>Format A4 (210 × 297 mm)</span>
-              <span aria-hidden="true">·</span>
-              <span>Aktifkan &ldquo;Background graphics&rdquo; saat menyimpan PDF</span>
-              <span aria-hidden="true">·</span>
-              <button
-                type="button"
-                onClick={handlePrintPdf}
-                className="inline-flex items-center gap-1 font-medium text-neutral-800 underline underline-offset-2 hover:text-black"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Unduh PDF
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-center text-[12px] text-neutral-500 sm:mt-5">
+                <span>Format A4 (210 × 297 mm)</span>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={isExportingPdf}
+                  className="inline-flex items-center gap-1 font-medium text-neutral-800 underline underline-offset-2 hover:text-black disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Unduh PDF 1 Halaman
+                </button>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  onClick={handlePrintPdf}
+                  className="inline-flex items-center gap-1 font-medium text-neutral-700 underline underline-offset-2 hover:text-black"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Cetak Browser
+                </button>
+              </div>
             </div>
+          </section>
+
+          {/* Live Editor Panel (bottom on mobile in Split mode, left on desktop) */}
+          <aside
+            onFocusCapture={(e) => {
+              const tag = (e.target as HTMLElement).tagName;
+              if (tag === 'INPUT' || tag === 'TEXTAREA') {
+                setIsMobileTyping(true);
+              }
+            }}
+            onBlurCapture={() => {
+              window.setTimeout(() => {
+                const activeTag = document.activeElement?.tagName;
+                if (activeTag !== 'INPUT' && activeTag !== 'TEXTAREA') {
+                  setIsMobileTyping(false);
+                }
+              }, 120);
+            }}
+            className={`min-h-0 w-full shrink-0 overflow-hidden bg-white lg:order-1 lg:block lg:h-full lg:w-[400px] lg:border-r lg:border-neutral-200 xl:w-[420px] ${
+              mobileLayout === 'split' ? 'flex flex-1 flex-col' : 'hidden'
+            }`}
+          >
+            <InvoiceEditor
+              data={invoice}
+              onChange={setInvoice}
+              onTabChange={handleEditorTabChange}
+            />
+          </aside>
+        </main>
+
+        {/* Mobile Bottom Thumb-Zone Bar (hidden while soft keyboard is open so typing stays spacious) */}
+        <nav
+          aria-label="Navigasi ponsel"
+          className={`shrink-0 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden ${
+            isMobileTyping ? 'hidden' : 'block'
+          }`}
+        >
+          <div className="grid h-12 grid-cols-4 items-center">
+            <button
+              type="button"
+              onClick={() =>
+                setMobileLayout((prev) => (prev === 'split' ? 'preview' : 'split'))
+              }
+              className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-900 transition-colors whitespace-nowrap shrink-0"
+            >
+              {mobileLayout === 'split' ? (
+                <>
+                  <Maximize2 className="h-4 w-4" />
+                  <span>Full PDF</span>
+                </>
+              ) : (
+                <>
+                  <Minimize2 className="h-4 w-4" />
+                  <span>Edit + PDF</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveDraft}
+              className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              <Save className="h-4 w-4" />
+              <span>Simpan</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyWhatsApp}
+              className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              {copiedWa ? (
+                <Check className="h-4 w-4 text-neutral-900" />
+              ) : (
+                <Copy className="h-4 w-4" />
+              )}
+              <span>Salin WA</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDrafts(true)}
+              className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
+            >
+              <FolderOpen className="h-4 w-4" />
+              <span>Draft ({drafts.length})</span>
+            </button>
           </div>
-        </section>
-      </main>
-
-      {/* Mobile Bottom Thumb-Zone Navigation */}
-      <nav
-        aria-label="Navigasi ponsel"
-        className="no-print fixed right-0 bottom-0 left-0 z-30 border-t border-neutral-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
-      >
-        <div className="grid h-13 grid-cols-4 items-center">
-          <button
-            type="button"
-            onClick={() => setMobileView('editor')}
-            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-              mobileView === 'editor' ? 'text-neutral-900' : 'text-neutral-500'
-            }`}
-          >
-            <FilePenLine className="h-4.5 w-4.5" />
-            <span>Edit</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setMobileView('preview')}
-            className={`flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
-              mobileView === 'preview' ? 'text-neutral-900' : 'text-neutral-500'
-            }`}
-          >
-            <Eye className="h-4.5 w-4.5" />
-            <span>Pratinjau</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleCopyWhatsApp}
-            className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
-          >
-            {copiedWa ? <Check className="h-4.5 w-4.5 text-neutral-900" /> : <Copy className="h-4.5 w-4.5" />}
-            <span>Salin WA</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowDrafts(true)}
-            className="flex h-full min-h-[44px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-neutral-600 transition-colors hover:text-neutral-900 whitespace-nowrap shrink-0"
-          >
-            <FolderOpen className="h-4.5 w-4.5" />
-            <span>Draft ({drafts.length})</span>
-          </button>
-        </div>
-      </nav>
+        </nav>
 
       {/* Drafts Bottom Sheet (mobile) / Modal (desktop) */}
       {showDrafts && (
@@ -528,7 +687,22 @@ export function App() {
           {toast}
         </div>
       )}
+
+      {/* Off-screen unscaled A4 node for crisp 1:1 mobile & desktop PDF generation */}
+      <div
+        ref={exportSheetRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed top-0 -left-[10000px] w-[794px]"
+      >
+        <InvoicePreview data={invoice} />
+      </div>
     </div>
+
+    {/* Dedicated 1-page unscaled print-only node for native browser print */}
+    <div className="print-only-sheet">
+      <InvoicePreview data={invoice} />
+    </div>
+  </>
   );
 }
 

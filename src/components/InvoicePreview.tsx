@@ -51,7 +51,6 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ data }) => {
 
   return (
     <article
-      id="invoice-print-area"
       className="invoice-sheet relative flex w-[794px] min-h-[1123px] flex-col justify-between overflow-hidden bg-white text-[#1E1E1E] shadow-[0_24px_70px_-28px_rgba(24,24,27,0.22)] ring-1 ring-black/5"
     >
       {/* Decorative soft radial corner glows matching PDF */}
@@ -88,7 +87,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ data }) => {
       )}
 
       {/* Main Content */}
-      <div className="relative z-10 flex flex-1 flex-col px-[68px] pt-[74px] pb-[44px]">
+      <div className="relative z-10 flex flex-1 flex-col px-[68px] pt-[68px] pb-[40px]">
         {/* Title Header */}
         <header className="mb-[56px] flex items-start">
           <h1 className="font-display-serif text-[80px] leading-[0.9] font-light tracking-[-0.02em] text-[#2B2B2B]">
@@ -220,7 +219,7 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ data }) => {
           </div>
 
           {/* Spacious breathing room matching PDF before bottom horizontal divider */}
-          <div className="min-h-[115px] flex-1" />
+          <div className="min-h-[84px] flex-1" />
 
           {/* Bottom Rule + Payment Info & Total Summary */}
           <div className="border-t-[1.5px] border-[#1E1E1E] pt-[20px]">
