@@ -9,6 +9,7 @@ import {
 
 interface InvoicePreviewProps {
   data: InvoiceData;
+  exportMode?: boolean;
 }
 
 function FourPointStar({
@@ -37,7 +38,10 @@ function FourPointStar({
   );
 }
 
-export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ data }) => {
+export const InvoicePreview: React.FC<InvoicePreviewProps> = ({
+  data,
+  exportMode = false,
+}) => {
   const theme = INVOICE_THEMES[data.themeId] ?? INVOICE_THEMES.blush;
   const { subtotal, discount, tax, grandTotal } = calculateInvoiceTotals(data);
 
@@ -51,27 +55,31 @@ export const InvoicePreview: React.FC<InvoicePreviewProps> = ({ data }) => {
 
   return (
     <article
-      className="invoice-sheet relative flex w-[794px] min-h-[1123px] flex-col justify-between overflow-hidden bg-white text-[#1E1E1E] shadow-[0_24px_70px_-28px_rgba(24,24,27,0.22)] ring-1 ring-black/5"
+      className={`invoice-sheet relative flex w-[794px] min-h-[1123px] flex-col justify-between overflow-hidden bg-white text-[#1E1E1E] ${
+        exportMode
+          ? ''
+          : 'shadow-[0_24px_70px_-28px_rgba(24,24,27,0.22)] sm:ring-1 sm:ring-black/5'
+      }`}
     >
-      {/* Decorative soft radial corner glows matching PDF */}
+      {/* Decorative soft radial corner glows clipped strictly inside A4 sheet */}
       {data.showGlow && (
-        <>
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-hidden"
+        >
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-28 -left-24 h-[430px] w-[470px]"
+            className="absolute -top-28 -left-24 h-[430px] w-[470px]"
             style={{ background: theme.glowTopLeft }}
           />
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -right-16 h-[270px] w-[270px]"
+            className="absolute -top-20 -right-16 h-[270px] w-[270px]"
             style={{ background: theme.glowTopRight }}
           />
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-24 -left-20 h-[360px] w-[420px]"
+            className="absolute -bottom-24 -left-20 h-[360px] w-[420px]"
             style={{ background: theme.glowBottomLeft }}
           />
-        </>
+        </div>
       )}
 
       {/* Subtle corner 4-point sparkle stars matching PDF */}

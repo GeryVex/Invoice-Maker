@@ -89,7 +89,7 @@ export function App() {
     if (!el) return;
 
     const updateScale = () => {
-      const horizontalPad = window.innerWidth < 640 ? 24 : 48;
+      const horizontalPad = window.innerWidth < 640 ? 0 : 48;
       const available = el.clientWidth - horizontalPad;
       if (available <= 0) return;
       const next = Math.min(1, Math.max(0.32, available / A4_WIDTH_PX));
@@ -158,7 +158,7 @@ export function App() {
       }
 
       const contentWidth = target.offsetWidth || A4_WIDTH_PX;
-      const contentHeight = Math.max(1123, target.scrollHeight);
+      const contentHeight = Math.max(1123, target.offsetHeight);
 
       const dataUrl = await domToPng(target, {
         scale: 2.2,
@@ -183,7 +183,7 @@ export function App() {
       const pageHeightMm = 297;
       const renderedHeightMm = (contentHeight / contentWidth) * pageWidthMm;
 
-      if (renderedHeightMm <= pageHeightMm + 1) {
+      if (renderedHeightMm <= pageHeightMm + 1.5) {
         pdf.addImage(dataUrl, 'PNG', 0, 0, pageWidthMm, pageHeightMm, undefined, 'FAST');
       } else {
         const fitScale = pageHeightMm / renderedHeightMm;
@@ -448,7 +448,7 @@ export function App() {
             {/* Centered A4 Desk Canvas */}
             <div
               ref={previewViewportRef}
-              className="flex-1 overflow-auto px-3 py-3 sm:px-6 sm:py-8"
+              className="flex-1 overflow-auto px-0 pt-0 pb-3 sm:px-6 sm:py-8"
             >
               <div className="flex w-full justify-center">
                 <div
@@ -694,13 +694,13 @@ export function App() {
         aria-hidden="true"
         className="pointer-events-none fixed top-0 -left-[10000px] w-[794px]"
       >
-        <InvoicePreview data={invoice} />
+        <InvoicePreview data={invoice} exportMode />
       </div>
     </div>
 
     {/* Dedicated 1-page unscaled print-only node for native browser print */}
     <div className="print-only-sheet">
-      <InvoicePreview data={invoice} />
+      <InvoicePreview data={invoice} exportMode />
     </div>
   </>
   );

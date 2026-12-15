@@ -26,6 +26,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.invoice-sheet {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  box-sizing: border-box;
+}
+
 /* Soft thin scrollbars for workspace panels */
 ::-webkit-scrollbar {
   width: 6px;
